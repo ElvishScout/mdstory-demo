@@ -289,7 +289,7 @@ export default function App() {
   };
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-slate-100 text-slate-800">
+    <div className="w-full h-screen supports-[height:100dvh]:h-dvh flex flex-col bg-slate-100 text-slate-800">
       <header className="shrink-0 h-12 px-4 flex items-center gap-2 bg-slate-900 text-white shadow-md z-10">
         <div className="shrink-0 flex items-center gap-2">
           <img className="w-5 h-5" src="/icon.png" alt="icon" />
