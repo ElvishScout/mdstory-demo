@@ -2,15 +2,21 @@
 
 @layer components {
   .btn-dark {
-    @apply px-2.5 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-white/10 active:bg-white/20 cursor-pointer transition-colors;
+    @apply px-2.5 py-1 rounded-md text-xs text-slate-300 hover:text-white hover:bg-white/10 active:bg-white/20 cursor-pointer select-none transition-colors;
   }
 
   .btn-ghost {
-    @apply px-2.5 py-1 rounded-md text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 active:bg-slate-200 cursor-pointer transition-colors;
+    @apply px-2.5 py-1 rounded-md text-xs text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 active:bg-slate-200 cursor-pointer select-none transition-colors;
   }
 
   .panel {
     @apply bg-white rounded-lg border border-slate-200 shadow-sm;
+  }
+
+  select.no-arrow {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
   }
 }
 

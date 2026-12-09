@@ -290,10 +290,10 @@ export default function App() {
           <h1 className="text-sm font-semibold tracking-wide">MdStory</h1>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <label className="flex items-center gap-1.5 px-2 text-xs text-slate-400">
-            Tab
+          <label className="btn-dark flex items-center gap-1.5">
+            Tab:
             <select
-              className="bg-transparent text-slate-200 cursor-pointer"
+              className="no-arrow -mx-3 px-3 cursor-pointer"
               value={tabSize}
               onChange={(ev) => setTabSize(parseInt(ev.currentTarget.value))}
             >
@@ -303,6 +303,9 @@ export default function App() {
                 </option>
               ))}
             </select>
+            <svg className="w-3 h-3" viewBox="0 0 12 12">
+              <path d="M2,4 L6,8 L10,4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
+            </svg>
           </label>
           <button className="btn-dark" type="button" onClick={() => setWrapText((value) => !value)}>
             Wrap: {wrapText ? "On" : "Off"}
