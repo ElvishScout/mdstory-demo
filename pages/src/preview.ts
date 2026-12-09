@@ -14,7 +14,7 @@ const compileTemplate = (template: string) => {
     parsedStory = structuredClone(parsedStory);
     parsedStory.metadata.assets = { ...parsedStory.metadata.assets, ...assets };
 
-    const html = injectTemplateData(template, parsedStory, options);
+    const html = injectTemplateData(template, { parsedStory, options, debug: true });
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     return url;
