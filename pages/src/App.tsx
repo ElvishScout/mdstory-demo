@@ -27,6 +27,11 @@ const toValidIdentifier = (name: string) => {
   return identifier || "asset";
 };
 
+type ViewMode = "split" | "source" | "preview";
+
+// A single button cycles through the modes: split → source → preview → split.
+const nextViewMode: Record<ViewMode, ViewMode> = { split: "source", source: "preview", preview: "split" };
+
 export default function App() {
   const tabSizeOptions = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -42,6 +47,7 @@ export default function App() {
   const [editingAlias, setEditingAlias] = useState<number | null>(null);
   const [assetsOpen, setAssetsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [tabSize, setTabSize] = useState(2);
   const [wrapText, setWrapText] = useState(true);
   const [source, setSource] = useState("");
@@ -285,56 +291,77 @@ export default function App() {
   return (
     <div className="w-screen h-screen flex flex-col bg-slate-100 text-slate-800">
       <header className="shrink-0 h-12 px-4 flex items-center gap-2 bg-slate-900 text-white shadow-md z-10">
-        <div className="flex items-center gap-2">
+        <div className="shrink-0 flex items-center gap-2">
           <img className="w-5 h-5" src="/icon.png" alt="icon" />
           <h1 className="text-sm font-semibold tracking-wide">MdStory</h1>
         </div>
-        <div className="ml-auto flex items-center gap-1">
-          <label className="btn-dark flex items-center gap-1.5">
-            Tab:
-            <select
-              className="no-arrow -mx-3 px-3 cursor-pointer"
-              value={tabSize}
-              onChange={(ev) => setTabSize(parseInt(ev.currentTarget.value))}
+        <div className="ml-auto min-w-0 overflow-x-auto overflow-y-hidden no-scrollbar">
+          <div className="flex w-max items-center gap-1 whitespace-nowrap">
+            <button
+              className="btn-dark capitalize"
+              type="button"
+              title="Switch between split, source only and preview only"
+              onClick={() => setViewMode(nextViewMode[viewMode])}
             >
-              {tabSizeOptions.map((value, i) => (
-                <option className="text-slate-800" key={i} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-            <svg className="w-3 h-3" viewBox="0 0 12 12">
-              <path d="M2,4 L6,8 L10,4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
-            </svg>
-          </label>
-          <button className="btn-dark" type="button" onClick={() => setWrapText((value) => !value)}>
-            Wrap: {wrapText ? "On" : "Off"}
-          </button>
-          <span className="w-px h-4 mx-1 bg-white/15"></span>
-          <input ref={inputArchive} className="hidden" type="file" onChange={handleInputArchiveChange} />
-          <button className="btn-dark" type="button" onClick={() => inputArchive.current!.click()}>
-            Open Zip
-          </button>
-          <a ref={anchorArchive} className="hidden"></a>
-          <button className="btn-dark" type="button" onClick={handleButtonDownloadClick}>
-            Save Zip
-          </button>
-          <button
-            className="btn-dark flex items-center gap-1"
-            type="button"
-            title="Quick reference"
-            onClick={() => setHelpOpen(true)}
-          >
-            Help
-          </button>
-          <a className="btn-dark" target="_blank" href={import.meta.env.VITE_GITHUB}>
-            GitHub
-          </a>
+              View: {viewMode}
+            </button>
+            <span className="w-px h-4 mx-1 bg-white/15"></span>
+            <label className="btn-dark relative flex items-center gap-1 overflow-hidden">
+              Tab: {tabSize}
+              <svg className="w-3 h-3" viewBox="0 0 12 12">
+                <path d="M2,4 L6,8 L10,4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
+              </svg>
+              <select
+                className="absolute inset-0 opacity-0 cursor-pointer"
+                value={tabSize}
+                onChange={(ev) => setTabSize(parseInt(ev.currentTarget.value))}
+              >
+                {tabSizeOptions.map((value, i) => (
+                  <option className="text-center text-slate-800 visible" key={i} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn-dark" type="button" onClick={() => setWrapText((value) => !value)}>
+              Wrap: {wrapText ? "On" : "Off"}
+            </button>
+            <span className="w-px h-4 mx-1 bg-white/15"></span>
+            <input ref={inputArchive} className="hidden" type="file" onChange={handleInputArchiveChange} />
+            <button className="btn-dark" type="button" onClick={() => inputArchive.current!.click()}>
+              Open Zip
+            </button>
+            <a ref={anchorArchive} className="hidden"></a>
+            <button className="btn-dark" type="button" onClick={handleButtonDownloadClick}>
+              Save Zip
+            </button>
+            <button
+              className="btn-dark flex items-center gap-1"
+              type="button"
+              title="Quick reference"
+              onClick={() => setHelpOpen(true)}
+            >
+              Help
+            </button>
+            <a className="btn-dark" target="_blank" href={import.meta.env.VITE_GITHUB}>
+              GitHub
+            </a>
+          </div>
         </div>
       </header>
 
       <main className="grow flex flex-col md:flex-row overflow-hidden">
-        <section className="md:w-1/2 h-1/2 md:h-auto flex flex-col min-h-0 border-b md:border-b-0 md:border-r border-slate-200">
+        {/* Panes stay mounted and are only hidden, so switching modes keeps the
+            editor's scroll position and the built preview. */}
+        <section
+          className={
+            (viewMode === "preview" ? "hidden" : "flex") +
+            " flex-col min-h-0 " +
+            (viewMode === "split"
+              ? "md:w-1/2 h-1/2 md:h-auto border-b md:border-b-0 md:border-r border-slate-200"
+              : "w-full h-full")
+          }
+        >
           <div className="shrink-0 px-3 h-9 flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Source</span>
             <button className="btn-ghost" type="button" onClick={() => setAssetsOpen((value) => !value)}>
@@ -403,7 +430,13 @@ export default function App() {
           )}
         </section>
 
-        <section className="md:w-1/2 h-1/2 md:h-auto flex flex-col min-h-0">
+        <section
+          className={
+            (viewMode === "source" ? "hidden" : "flex") +
+            " flex-col min-h-0 " +
+            (viewMode === "split" ? "md:w-1/2 h-1/2 md:h-auto" : "w-full h-full")
+          }
+        >
           <div className="shrink-0 px-3 h-9 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs font-medium text-slate-500 uppercase tracking-wider">
               Preview

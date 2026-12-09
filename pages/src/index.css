@@ -18,6 +18,16 @@
     -webkit-appearance: none;
     -moz-appearance: none;
   }
+
+  /* Scrollable without a visible scrollbar; touch/trackpad scrolling still works. */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 * {
