@@ -1,4 +1,4 @@
-import { Asset, injectTemplateData, ParsedStory, parseStorySource } from "@elvishscout/mdstory";
+import { Asset, CompiledStory, compileStory, injectTemplateData, parseStorySource } from "@elvishscout/mdstory";
 import templateUrl from "@elvishscout/mdstory/templates/default/dist/index.html?url";
 
 export type PreviewResult = {
@@ -10,11 +10,11 @@ export type PreviewResult = {
 };
 
 const compileTemplate = (template: string) => {
-  return (parsedStory: ParsedStory, assets: Record<string, Asset>, options?: Record<string, unknown>) => {
-    parsedStory = structuredClone(parsedStory);
-    parsedStory.metadata.assets = { ...parsedStory.metadata.assets, ...assets };
+  return (compiledStory: CompiledStory, assets: Record<string, Asset>, options?: Record<string, unknown>) => {
+    compiledStory = structuredClone(compiledStory);
+    compiledStory.metadata.assets = { ...compiledStory.metadata.assets, ...assets };
 
-    const html = injectTemplateData(template, { parsedStory, options, debug: true });
+    const html = injectTemplateData(template, { compiledStory, options, debug: true });
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     return url;
@@ -27,8 +27,8 @@ const templatePromise = (async () => {
 })();
 
 export const buildPreview = async (source: string, fileAssets: Record<string, File>): Promise<PreviewResult> => {
-  const parsedStory = await parseStorySource(source);
-  const title = parsedStory.metadata.title ?? "story";
+  const compiledStory = compileStory(await parseStorySource(source), { format: "html" });
+  const title = compiledStory.metadata.title ?? "story";
   const template = await templatePromise;
 
   const urls: string[] = [];
@@ -51,8 +51,8 @@ export const buildPreview = async (source: string, fileAssets: Record<string, Fi
     urls.push(previewAssetUrl);
   }
 
-  const previewUrl = template(parsedStory, previewAssets, { debug: true });
-  const downloadUrl = template(parsedStory, downloadAssets);
+  const previewUrl = template(compiledStory, previewAssets, { debug: true });
+  const downloadUrl = template(compiledStory, downloadAssets);
   urls.push(previewUrl, downloadUrl);
 
   return {
