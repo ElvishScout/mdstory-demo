@@ -306,27 +306,6 @@ export default function App() {
               View: {viewMode}
             </button>
             <span className="w-px h-4 mx-1 bg-white/15"></span>
-            <label className="btn-dark relative flex items-center gap-1 overflow-hidden">
-              Tab: {tabSize}
-              <svg className="w-3 h-3" viewBox="0 0 12 12">
-                <path d="M2,4 L6,8 L10,4" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
-              </svg>
-              <select
-                className="absolute inset-0 opacity-0 cursor-pointer"
-                value={tabSize}
-                onChange={(ev) => setTabSize(parseInt(ev.currentTarget.value))}
-              >
-                {tabSizeOptions.map((value, i) => (
-                  <option className="text-center text-slate-800 visible" key={i} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="btn-dark" type="button" onClick={() => setWrapText((value) => !value)}>
-              Wrap: {wrapText ? "On" : "Off"}
-            </button>
-            <span className="w-px h-4 mx-1 bg-white/15"></span>
             <input ref={inputArchive} className="hidden" type="file" onChange={handleInputArchiveChange} />
             <button className="btn-dark" type="button" onClick={() => inputArchive.current!.click()}>
               Open Zip
@@ -362,11 +341,41 @@ export default function App() {
               : "w-full h-full")
           }
         >
-          <div className="shrink-0 px-3 h-9 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Source</span>
-            <button className="btn-ghost" type="button" onClick={() => setAssetsOpen((value) => !value)}>
-              Assets ({assetList.length}) {assetsOpen ? "▾" : "▸"}
-            </button>
+          <div className="shrink-0 px-3 h-9 flex items-center gap-2">
+            <span className="shrink-0 text-xs font-medium text-slate-500 uppercase tracking-wider">Source</span>
+            <div className="ml-auto min-w-0 overflow-x-auto overflow-y-hidden no-scrollbar">
+              <div className="flex w-max items-center gap-1 whitespace-nowrap">
+                <label className="btn-ghost relative flex items-center gap-1 overflow-hidden">
+                  Tab: {tabSize}
+                  <svg className="w-3 h-3" viewBox="0 0 12 12">
+                    <path
+                      d="M2,4 L6,8 L10,4"
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      fill="none"
+                    />
+                  </svg>
+                  <select
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    value={tabSize}
+                    onChange={(ev) => setTabSize(parseInt(ev.currentTarget.value))}
+                  >
+                    {tabSizeOptions.map((value, i) => (
+                      <option className="text-center text-slate-800 visible" key={i} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="btn-ghost" type="button" onClick={() => setWrapText((value) => !value)}>
+                  Wrap: {wrapText ? "On" : "Off"}
+                </button>
+                <button className="btn-ghost" type="button" onClick={() => setAssetsOpen((value) => !value)}>
+                  Assets ({assetList.length}) {assetsOpen ? "▾" : "▸"}
+                </button>
+              </div>
+            </div>
           </div>
           <div className="relative grow min-h-0 mx-3 mb-3 rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden text-sm">
             <CodeMirror
