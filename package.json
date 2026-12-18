@@ -15,7 +15,7 @@
     "@codemirror/lang-yaml": "^6.1.2",
     "@codemirror/language": "^6.11.0",
     "@codemirror/view": "^6.36.6",
-    "@elvishscout/mdstory": "github:ElvishScout/mdstory#7195b32a4fa9fcef238bd424f59ab1a68600c49f",
+    "@elvishscout/mdstory": "github:ElvishScout/mdstory#67c1d511b015345c2149ed0dd62d11a14322dab6",
     "@lezer/highlight": "^1.2.1",
     "@lezer/markdown": "^1.4.3",
     "@uiw/react-codemirror": "^4.23.11",

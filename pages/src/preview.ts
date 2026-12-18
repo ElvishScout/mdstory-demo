@@ -12,7 +12,15 @@ export type PreviewResult = {
 const compileTemplate = (template: string) => {
   return (compiledStory: CompiledStory, assets: Record<string, Asset>, options?: Record<string, unknown>) => {
     compiledStory = structuredClone(compiledStory);
-    compiledStory.metadata.assets = { ...compiledStory.metadata.assets, ...assets };
+
+    const assetEntries = Object.entries(assets);
+    if (assetEntries.length) {
+      compiledStory.metadata ??= {};
+      compiledStory.metadata.assets ??= {};
+      for (const [key, value] of assetEntries) {
+        compiledStory.metadata.assets[key] = value;
+      }
+    }
 
     const html = injectTemplateData(template, { compiledStory, options, debug: true });
     const blob = new Blob([html], { type: "text/html" });
@@ -28,7 +36,7 @@ const templatePromise = (async () => {
 
 export const buildPreview = async (source: string, fileAssets: Record<string, File>): Promise<PreviewResult> => {
   const compiledStory = compileStory(await parseStorySource(source), { format: "html" });
-  const title = compiledStory.metadata.title ?? "story";
+  const title = compiledStory.metadata?.title ?? "story";
   const template = await templatePromise;
 
   const urls: string[] = [];
