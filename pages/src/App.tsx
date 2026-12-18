@@ -11,7 +11,7 @@ import { compress, decompress } from "@/pages/lib/zip";
 import exampleSource from "@/pages/lib/example.md?raw";
 import { theme, highlight } from "./theme";
 import { markdownHandlebars } from "./extension";
-import { buildPreview, PreviewResult } from "./preview";
+import { buildPreview, PreviewResult, templates } from "./preview";
 import HelpDialog from "./HelpDialog";
 
 type AssetEntry = {
@@ -42,6 +42,9 @@ export default function App() {
   const buildSeq = useRef(0);
   const viewRef = useRef<EditorView | null>(null);
   const assetListRef = useRef<AssetEntry[]>([]);
+  // Mirrored so refreshPreview can read the template without being re-created
+  // (and without re-triggering the debounced rebuild) on every selection.
+  const templateRef = useRef(templates[0].name);
 
   const [assetList, setAssetList] = useState<AssetEntry[]>([]);
   const [editingAlias, setEditingAlias] = useState<number | null>(null);
@@ -50,6 +53,8 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [tabSize, setTabSize] = useState(2);
   const [wrapText, setWrapText] = useState(true);
+  const [templateName, setTemplateName] = useState(templates[0].name);
+  const [loaded, setLoaded] = useState(false);
   const [source, setSource] = useState("");
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [previewError, setPreviewError] = useState("");
@@ -131,18 +136,24 @@ export default function App() {
   ];
 
   useEffect(() => {
-    load().then(({ source: stored, fileAssets }) => {
-      // Seed the example story only when nothing was ever stored; an empty
-      // string counts as real content (the user cleared the editor).
-      const source = stored ?? exampleSource;
-      const assetList = Object.entries(fileAssets).map(([alias, file]) => ({
-        alias,
-        file,
-      }));
-      sourceRef.current = source;
-      setSource(source);
-      setAssetList(assetList);
-    });
+    load()
+      .then(({ source: stored, fileAssets, template }) => {
+        // Seed the example story only when nothing was ever stored; an empty
+        // string counts as real content (the user cleared the editor).
+        const source = stored ?? exampleSource;
+        const assetList = Object.entries(fileAssets).map(([alias, file]) => ({
+          alias,
+          file,
+        }));
+        // A stored name may be gone after a package update; fall back to default.
+        const templateName = template !== null && templates.some(({ name }) => name === template) ? template : templates[0].name;
+        sourceRef.current = source;
+        templateRef.current = templateName;
+        setSource(source);
+        setAssetList(assetList);
+        setTemplateName(templateName);
+      })
+      .finally(() => setLoaded(true));
   }, []);
 
   // Keep a synchronous mirror of the asset list for handlers that run
@@ -154,17 +165,18 @@ export default function App() {
   const refreshPreview = useCallback(async () => {
     const seq = ++buildSeq.current;
     const fileAssets = Object.fromEntries(assetList.map(({ alias, file }) => [alias, file]));
+    const template = templateRef.current;
 
     if (sourceRef.current.trim() === "") {
       setPreview(null);
       setPreviewError("");
       setPreviewStale(false);
-      void save({ source: sourceRef.current, fileAssets });
+      void save({ source: sourceRef.current, fileAssets, template });
       return;
     }
 
     try {
-      const result = await buildPreview(sourceRef.current, fileAssets);
+      const result = await buildPreview(sourceRef.current, fileAssets, template);
       if (seq !== buildSeq.current) {
         result.dispose();
         return;
@@ -183,15 +195,29 @@ export default function App() {
         setPreviewStale(false);
       }
     }
-    void save({ source: sourceRef.current, fileAssets });
+    void save({ source: sourceRef.current, fileAssets, template });
   }, [assetList]);
 
   // Rebuild the preview (debounced) whenever the source or assets change.
+  // Nothing is built or saved before the stored state is loaded, otherwise the
+  // empty editor would overwrite it.
   useEffect(() => {
+    if (!loaded) {
+      return;
+    }
     setPreviewStale(true);
     const timer = setTimeout(() => void refreshPreview(), 800);
     return () => clearTimeout(timer);
-  }, [source, assetList, refreshPreview]);
+  }, [loaded, source, assetList, refreshPreview]);
+
+  const handleSelectTemplateChange = (ev: ChangeEvent<HTMLSelectElement>) => {
+    const name = ev.currentTarget.value;
+    templateRef.current = name;
+    setTemplateName(name);
+    // Switching templates rebuilds immediately instead of waiting for the debounce.
+    setPreviewStale(true);
+    void refreshPreview();
+  };
 
   const handleInputAssetsChange = (ev: ChangeEvent<HTMLInputElement>) => {
     const target = ev.currentTarget;
@@ -452,6 +478,32 @@ export default function App() {
               {previewStale && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>}
             </span>
             <div className="flex items-center gap-1">
+              <label
+                className="btn-ghost relative flex items-center gap-1 overflow-hidden"
+                title="Template used to render the story"
+              >
+                {templates.find(({ name }) => name === templateName)?.label ?? templateName}
+                <svg className="w-3 h-3" viewBox="0 0 12 12">
+                  <path
+                    d="M2,4 L6,8 L10,4"
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                </svg>
+                <select
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  value={templateName}
+                  onChange={handleSelectTemplateChange}
+                >
+                  {templates.map(({ name, label }) => (
+                    <option className="text-center text-slate-800 visible" key={name} value={name}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button className="btn-ghost" type="button" onClick={() => void refreshPreview()}>
                 Refresh
               </button>

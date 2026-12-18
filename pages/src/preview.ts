@@ -1,5 +1,12 @@
 import { Asset, CompiledStory, compileStory, injectTemplateData, parseStorySource } from "@elvishscout/mdstory";
-import templateUrl from "@elvishscout/mdstory/templates/default/dist/index.html?url";
+import defaultUrl from "@elvishscout/mdstory/templates/default/dist/index.html?url";
+import visualNovelUrl from "@elvishscout/mdstory/templates/visual-novel/dist/index.html?url";
+
+/** Templates the preview can render with; `name` is persisted, `label` is shown. */
+export const templates = [
+  { name: "default", label: "Default", url: defaultUrl },
+  { name: "visual-novel", label: "Visual Novel", url: visualNovelUrl },
+];
 
 export type PreviewResult = {
   previewUrl: string;
@@ -29,15 +36,28 @@ const compileTemplate = (template: string) => {
   };
 };
 
-const templatePromise = (async () => {
-  const templateHtml = await (await fetch(templateUrl)).text();
-  return compileTemplate(templateHtml);
-})();
+const templateCache = new Map<string, Promise<string>>();
 
-export const buildPreview = async (source: string, fileAssets: Record<string, File>): Promise<PreviewResult> => {
+/** Template HTML is fetched once per URL; a failed fetch is not cached. */
+const fetchTemplate = (url: string) => {
+  let promise = templateCache.get(url);
+  if (!promise) {
+    promise = fetch(url).then((response) => response.text());
+    promise.catch(() => templateCache.delete(url));
+    templateCache.set(url, promise);
+  }
+  return promise;
+};
+
+export const buildPreview = async (
+  source: string,
+  fileAssets: Record<string, File>,
+  templateName: string = templates[0].name,
+): Promise<PreviewResult> => {
   const compiledStory = compileStory(await parseStorySource(source), { format: "html" });
   const title = compiledStory.metadata?.title ?? "story";
-  const template = await templatePromise;
+  const { url } = templates.find(({ name }) => name === templateName) ?? templates[0];
+  const template = compileTemplate(await fetchTemplate(url));
 
   const urls: string[] = [];
   const previewAssets: Record<string, Asset> = {};
