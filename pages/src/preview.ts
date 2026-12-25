@@ -79,7 +79,7 @@ export const buildPreview = async (
     urls.push(previewAssetUrl);
   }
 
-  const previewUrl = template(compiledStory, previewAssets, { debug: true });
+  const previewUrl = template(compiledStory, previewAssets);
   const downloadUrl = template(compiledStory, downloadAssets);
   urls.push(previewUrl, downloadUrl);
 
